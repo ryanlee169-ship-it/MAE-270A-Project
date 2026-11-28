@@ -1,0 +1,128 @@
+clear; close all; clc
+load random_u1.mat
+load random_u2.mat
+load random_u3.mat
+
+ts = 1/50; % sample period in seconds
+fs = 1/ts; % sample rate in hertz
+nfft = 250; % sub-record length nfft/fs = 5 seconds
+win = hamming(nfft); % use Hamming data tapering window
+fnyq = fs/2;
+
+%-------------------Task 1-------------------
+%auto-spectra
+[Su1u1,f] = cpsd(u1,u1,win,[],nfft,fs,'twosided'); % auto-spectral density of u1
+[Su2u2,~] = cpsd(u2,u2,win,[],nfft,fs,'twosided'); % auto-spectral density of u2
+[Su3u3,~] = cpsd(u3,u3,win,[],nfft,fs,'twosided'); % auto-spectral density of u3
+%cross-spectra
+[Su2u1,~] = cpsd(u2,u1,win,[],nfft,fs,'twosided'); % auto-spectral density of u1
+[Su3u1,~] = cpsd(u3,u1,win,[],nfft,fs,'twosided'); % auto-spectral density of u2
+[Su3u2,~] = cpsd(u3,u2,win,[],nfft,fs,'twosided'); % auto-spectral density of u3
+%output
+[Sy1u1,~] = cpsd(y1,u1,win,[],nfft,fs,'twosided'); % cross-spectral density of y1 and u1
+[Sy2u1,~] = cpsd(y2,u1,win,[],nfft,fs,'twosided'); % cross-spectral density of y2 and u1
+[Sy1u2,~] = cpsd(y1,u2,win,[],nfft,fs,'twosided'); % cross-spectral density of y1 and u2
+[Sy2u2,~] = cpsd(y2,u2,win,[],nfft,fs,'twosided'); % cross-spectral density of y2 and u2
+[Sy1u3,~] = cpsd(y1,u3,win,[],nfft,fs,'twosided'); % cross-spectral density of y1 and u3
+[Sy2u3,~] = cpsd(y2,u3,win,[],nfft,fs,'twosided'); % cross-spectral density of y2 and u3
+
+%plot of all 6 power spectras
+figure(1);
+loglog(f, abs(Su1u1), 'b-',  'LineWidth', 1.2); hold on;
+loglog(f, abs(Su2u2), 'r-',  'LineWidth', 1.2);
+loglog(f, abs(Su3u3), 'g-',  'LineWidth', 1.2);
+loglog(f, abs(Su2u1), 'c--', 'LineWidth', 1.0);
+loglog(f, abs(Su3u1), 'm--', 'LineWidth', 1.0);
+loglog(f, abs(Su3u2), 'k--', 'LineWidth', 1.0);
+hold off; grid on;
+axis([0.1 fnyq 1e-5 1e-2]);
+xlabel('Frequency (Hz)');
+ylabel('Power Spectral Density (V^2/Hz)');
+title('Task #1: Input Auto-Spectra and Cross-Spectra');
+legend('S_{u1u1}', 'S_{u2u2}', 'S_{u3u3}', ...
+       '|S_{u2u1}|', '|S_{u3u1}|', '|S_{u3u2}|', ...
+       'Location', 'southwest');
+
+%mean square value of input sequence
+ms_1 = mean(u1.^2);
+ms_2 = mean(u2.^2);
+ms_3 = mean(u3.^2);
+%mean times frequency of auto-spectra
+msf_11 = fs*mean(Su1u1);
+msf_22 = fs*mean(Su2u2);
+msf_33 = fs*mean(Su3u3);
+
+%frequency responses
+H11 = Sy1u1./Su1u1;     H21 = Sy2u1./Su1u1; %for u1
+H12 = Sy1u2./Su2u2;     H22 = Sy2u2./Su2u2; %for u2
+H13 = Sy1u3./Su3u3;     H23 = Sy2u3./Su3u3; %for u3
+
+%Response to Input u1: H11 and H21
+figure(2);
+loglog(f, abs(H11), 'b-', f, abs(H21), 'r-', 'LineWidth', 1.2);
+grid on; axis([0.1 fnyq 1e-3 1e2]);
+xlabel('Frequency (Hz)'); ylabel('Magnitude');
+title('Empirical Frequency Response Magnitude (Input u_1)');
+legend('|H_{11}| (y_1/u_1)', '|H_{21}| (y_2/u_1)', 'Location', 'southwest');
+
+figure(3);
+semilogx(f, angle(H11)*180/pi, 'b-', f, angle(H21)*180/pi, 'r-', 'LineWidth', 1.2);
+grid on; axis([0.1 fnyq -200 200]);
+xlabel('Frequency (Hz)'); ylabel('Phase (degrees)');
+title('Empirical Frequency Response Phase (Input u_1)');
+legend('\angle H_{11}', '\angle H_{21}', 'Location', 'southwest');
+
+%Response to Input u2: H12 and H22
+figure(4);
+loglog(f, abs(H12), 'b-', f, abs(H22), 'r-', 'LineWidth', 1.2);
+grid on; axis([0.1 fnyq 1e-3 1e2]);
+xlabel('Frequency (Hz)'); ylabel('Magnitude');
+title('Empirical Frequency Response Magnitude (Input u_2)');
+legend('|H_{12}| (y_1/u_2)', '|H_{22}| (y_2/u_2)', 'Location', 'southwest');
+
+figure(5);
+semilogx(f, angle(H12)*180/pi, 'b-', f, angle(H22)*180/pi, 'r-', 'LineWidth', 1.2);
+grid on; axis([0.1 fnyq -200 200]);
+xlabel('Frequency (Hz)'); ylabel('Phase (degrees)');
+title('Empirical Frequency Response Phase (Input u_2)');
+legend('\angle H_{12}', '\angle H_{22}', 'Location', 'southwest');
+
+%Response to Input u3: H13 and H23
+figure(6);
+loglog(f, abs(H13), 'b-', f, abs(H23), 'r-', 'LineWidth', 1.2);
+grid on; axis([0.1 fnyq 1e-3 1e2]);
+xlabel('Frequency (Hz)'); ylabel('Magnitude');
+title('Empirical Frequency Response Magnitude (Input u_3)');
+legend('|H_{13}| (y_1/u_3)', '|H_{23}| (y_2/u_3)', 'Location', 'southwest');
+
+figure(7);
+semilogx(f, angle(H13)*180/pi, 'b-', f, angle(H23)*180/pi, 'r-', 'LineWidth', 1.2);
+grid on; axis([0.1 fnyq -200 200]);
+xlabel('Frequency (Hz)'); ylabel('Phase (degrees)');
+title('Empirical Frequency Response Phase (Input u_3)');
+legend('\angle H_{13}', '\angle H_{23}', 'Location', 'southwest');
+
+%-------------------Task 2-------------------
+%Pulse responses
+h11 = real(ifft(H11));      h21 = real(ifft(H21)); %for u1
+h12 = real(ifft(H12));      h22 = real(ifft(H22)); %for u2
+h13 = real(ifft(H13));      h23 = real(ifft(H23)); %for u3
+t = [0:nfft-1]*ts;
+%plots of pulse responses
+figure(8); %u1
+subplot(211); plot(t, h11, 'b-', 'LineWidth', 1.2); axis([0 3 -2 3]); grid on
+ylabel('h_{11}'); title('Pulse response estimates (Input u_1');
+subplot(212); plot(t, h21, 'r-', 'LineWidth', 1.2); axis([0 3 -2 3]); grid on
+ylabel('h_{21}'); xlabel('Time (s)')
+
+figure(9); %u2
+subplot(211); plot(t, h11, 'b-', 'LineWidth', 1.2); axis([0 3 -2 3]); grid on
+ylabel('h_{11}'); title('Pulse response estimates (Input u_1');
+subplot(212); plot(t, h21, 'r-', 'LineWidth', 1.2); axis([0 3 -2 3]); grid on
+ylabel('h_{21}'); xlabel('Time (s)')
+
+figure(10); %u3
+subplot(211); plot(t, h11, 'b-', 'LineWidth', 1.2); axis([0 3 -2 3]); grid on
+ylabel('h_{11}'); title('Pulse response estimates (Input u_1');
+subplot(212); plot(t, h21, 'r-', 'LineWidth', 1.2); axis([0 3 -2 3]); grid on
+ylabel('h_{21}'); xlabel('Time (s)')
