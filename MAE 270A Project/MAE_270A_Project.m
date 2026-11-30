@@ -141,3 +141,70 @@ h = zeros(2, 3, nfft);
 h(1,1,:) = h11; h(2,1,:) = h21;
 h(1,2,:) = h12; h(2,2,:) = h22;
 h(1,3,:) = h13; h(2,3,:) = h23;
+
+%%
+% -------------------Task 3-------------------
+
+%h matrix dimensions
+m = 2;
+q = 3;
+%matrix size
+n = 25;
+
+%construct M25
+M25 = zeros(m*n, q*n);
+M25_tilde = zeros(m*n, q*n);
+
+for i = 1:n
+    for j = 1:n
+        r_idx = (i - 1)*m + (1:m); % 2 rows for block row i
+        c_idx = (j - 1)*q + (1:q); % 3 cols for block col j
+        M25(r_idx, c_idx)       = h(:, :, i + j - 1); % h[1] ... h[49]
+        M25_tilde(r_idx, c_idx) = h(:, :, i + j);     % h[2] ... h[50]
+    end
+end
+
+%calculate singular values
+[U, S, V] = svd(M25);
+sing_vals = diag(S);
+
+figure(11);
+semilogy(1:20, sing_vals(1:20), 'b*', 'MarkerSize', 7, 'LineWidth', .8);
+grid on;
+axis([0 20 1e-3 1e2]);
+xlabel('Singular value index');
+ylabel('Singular value');
+title('First 20 Singular Values of M_{25}');
+legend('n = 25', 'Location', 'northeast');
+
+%compute models from M25
+orders = [7, 8, 10, 16];
+models = struct();
+max_eig = zeros(1,length(orders));
+
+for idx = 1:length(orders)
+    ns = orders(idx);
+
+    %truncate SVD matrices to rank ns
+    U1 = U(:, 1:ns);
+    S1 = S(1:ns, 1:ns);
+    V1 = V(:, 1:ns);
+
+    %factorization
+    L = U1;
+    R = S1 * V1';
+
+    %solve for A, B, C
+    C_mod = L(1:m, :);
+    B_mod = R(:, 1:q);
+    A_mod = U1' * M25_tilde * (V1 / S1);
+
+    % Compute max eigenvalue
+    max_eig(idx) = max(abs(eig(A_mod)));
+
+    % Save models
+    models(idx).ns = ns;
+    models(idx).A  = A_mod;
+    models(idx).B  = B_mod;
+    models(idx).C  = C_mod;
+end
