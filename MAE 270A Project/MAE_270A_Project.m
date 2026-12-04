@@ -1,30 +1,30 @@
 clear; close all; clc
-load random_u1.mat
-load random_u2.mat
-load random_u3.mat
+load random_u1.mat;  y11 = y1; y21 = y2; u11 = u1;
+load random_u2.mat;  y12 = y1; y22 = y2; u22 = u2;
+load random_u3.mat;  y13 = y1; y23 = y2; u33 = u3;
 
 ts = 1/50; % sample period in seconds
 fs = 1/ts; % sample rate in hertz
 nfft = 250; % sub-record length nfft/fs = 5 seconds
 win = hamming(nfft); % use Hamming data tapering window
 fnyq = fs/2;
-
+%%
 %-------------------Task 1-------------------
 %auto-spectra
-[Su1u1,f] = cpsd(u1,u1,win,[],nfft,fs,'twosided'); % auto-spectral density of u1
-[Su2u2,~] = cpsd(u2,u2,win,[],nfft,fs,'twosided'); % auto-spectral density of u2
-[Su3u3,~] = cpsd(u3,u3,win,[],nfft,fs,'twosided'); % auto-spectral density of u3
+[Su1u1,f] = cpsd(u11,u11,win,[],nfft,fs,'twosided'); % auto-spectral density of u1
+[Su2u2,~] = cpsd(u22,u22,win,[],nfft,fs,'twosided'); % auto-spectral density of u2
+[Su3u3,~] = cpsd(u33,u33,win,[],nfft,fs,'twosided'); % auto-spectral density of u3
 %cross-spectra
-[Su2u1,~] = cpsd(u2,u1,win,[],nfft,fs,'twosided'); % auto-spectral density of u1
-[Su3u1,~] = cpsd(u3,u1,win,[],nfft,fs,'twosided'); % auto-spectral density of u2
-[Su3u2,~] = cpsd(u3,u2,win,[],nfft,fs,'twosided'); % auto-spectral density of u3
+[Su2u1,~] = cpsd(u22,u11,win,[],nfft,fs,'twosided'); % cross-spectral density of u2 and u1
+[Su3u1,~] = cpsd(u33,u11,win,[],nfft,fs,'twosided'); % cross-spectral density of u3 and u2
+[Su3u2,~] = cpsd(u33,u22,win,[],nfft,fs,'twosided'); % cross-spectral density of u3 and u2
 %output
-[Sy1u1,~] = cpsd(y1,u1,win,[],nfft,fs,'twosided'); % cross-spectral density of y1 and u1
-[Sy2u1,~] = cpsd(y2,u1,win,[],nfft,fs,'twosided'); % cross-spectral density of y2 and u1
-[Sy1u2,~] = cpsd(y1,u2,win,[],nfft,fs,'twosided'); % cross-spectral density of y1 and u2
-[Sy2u2,~] = cpsd(y2,u2,win,[],nfft,fs,'twosided'); % cross-spectral density of y2 and u2
-[Sy1u3,~] = cpsd(y1,u3,win,[],nfft,fs,'twosided'); % cross-spectral density of y1 and u3
-[Sy2u3,~] = cpsd(y2,u3,win,[],nfft,fs,'twosided'); % cross-spectral density of y2 and u3
+[Sy1u1,~] = cpsd(y11,u11,win,[],nfft,fs,'twosided'); % cross-spectral density of y1 and u1
+[Sy2u1,~] = cpsd(y21,u11,win,[],nfft,fs,'twosided'); % cross-spectral density of y2 and u1
+[Sy1u2,~] = cpsd(y12,u22,win,[],nfft,fs,'twosided'); % cross-spectral density of y1 and u2
+[Sy2u2,~] = cpsd(y22,u22,win,[],nfft,fs,'twosided'); % cross-spectral density of y2 and u2
+[Sy1u3,~] = cpsd(y13,u33,win,[],nfft,fs,'twosided'); % cross-spectral density of y1 and u3
+[Sy2u3,~] = cpsd(y23,u33,win,[],nfft,fs,'twosided'); % cross-spectral density of y2 and u3
 
 %plot of all 6 power spectras
 figure(1);
@@ -45,9 +45,9 @@ legend('S_{u1u1}', 'S_{u2u2}', 'S_{u3u3}', ...
 exportgraphics(gcf, '6_Power_Spectras.png', 'Resolution', 300);
 
 %mean square value of input sequence
-ms_1 = mean(u1.^2);
-ms_2 = mean(u2.^2);
-ms_3 = mean(u3.^2);
+ms_1 = mean(u11.^2);
+ms_2 = mean(u22.^2);
+ms_3 = mean(u33.^2);
 %mean times frequency of auto-spectra
 msf_11 = fs*mean(Su1u1);
 msf_22 = fs*mean(Su2u2);
@@ -108,7 +108,8 @@ xlabel('Frequency (Hz)'); ylabel('Phase (degrees)');
 title('Empirical Frequency Response Phase (Input u_3)');
 legend('\angle H_{13}', '\angle H_{23}', 'Location', 'southwest');
 exportgraphics(gcf, 'H13_H23_phase.png', 'Resolution', 300);
-%-------------------Task 2-------------------
+%%
+% -------------------Task 2-------------------
 %Pulse responses
 h11 = real(ifft(H11));      h21 = real(ifft(H21)); %for u1
 h12 = real(ifft(H12));      h22 = real(ifft(H22)); %for u2
@@ -159,8 +160,8 @@ for i = 1:n
     for j = 1:n
         r_idx = (i - 1)*m + (1:m); % 2 rows for block row i
         c_idx = (j - 1)*q + (1:q); % 3 cols for block col j
-        M25(r_idx, c_idx)       = h(:, :, i + j - 1); % h[1] ... h[49]
-        M25_tilde(r_idx, c_idx) = h(:, :, i + j);     % h[2] ... h[50]
+        M25(r_idx, c_idx)       = h(:, :, i + j); % h[1] ... h[49]
+        M25_tilde(r_idx, c_idx) = h(:, :, i + j + 1);     % h[2] ... h[50]
     end
 end
 
@@ -176,6 +177,7 @@ xlabel('Singular value index');
 ylabel('Singular value');
 title('First 20 Singular Values of M_{25}');
 legend('n = 25', 'Location', 'northeast');
+exportgraphics(gcf, 'M25_singular_values.png', 'Resolution', 300);
 
 %compute models from M25
 orders = [7, 8, 10, 16];
@@ -207,4 +209,96 @@ for idx = 1:length(orders)
     models(idx).A  = A_mod;
     models(idx).B  = B_mod;
     models(idx).C  = C_mod;
+end
+
+%%
+% -------------------Task 4-------------------
+% Pull out the order-8 and order-10 models from the struct
+i8  = find([models.ns] == 8);
+i10 = find([models.ns] == 10);
+A8  = models(i8).A;   B8  = models(i8).B;   C8  = models(i8).C;
+A10 = models(i10).A;  B10 = models(i10).B;  C10 = models(i10).C;
+%points for the unit circle
+th = linspace(0, 2*pi, 400);
+
+%eigenvalue for ns = 8
+p8 = eig(A8);
+%graph of e-val for ns = 8
+figure(12);
+plot(cos(th), sin(th), 'k-'); hold on
+plot(real(p8), imag(p8), 'bx', 'MarkerSize', 10, 'LineWidth', 1.5);
+axis square; grid on; xlim([-1.2 1.2]); ylim([-1.2 1.2]);
+xlabel('Real'); ylabel('Imaginary');
+title('Eigenvalues of the n_s = 8 model');
+legend('unit circle', 'eigenvalues', 'Location', 'southwest');
+exportgraphics(gcf, 't4_eig_ns8.png', 'Resolution', 300);
+
+%eigenvalue for ns = 10
+p10 = eig(A10);
+%extra eigenvalues
+d_to8 = zeros(size(p10));
+for k = 1:numel(p10)
+    d_to8(k) = min(abs(p10(k)-p8));
+end
+[~, srt] = sort(d_to8, 'descend');
+p_extra = p10(srt(1:2));
+
+figure(13);
+plot(cos(th), sin(th), 'k-'); hold on
+plot(real(p10), imag(p10), 'bx', 'MarkerSize', 10, 'LineWidth', 1.5);
+plot(real(p_extra), imag(p_extra), 'rs', 'MarkerSize', 12, 'LineWidth', 1.5);
+axis square; grid on; xlim([-1.2 1.2]); ylim([-1.2 1.2]);
+xlabel('Real'); ylabel('Imaginary');
+title('Eigenvalues of the n_s = 10 model');
+legend('unit circle', 'eigenvalues', 'extra eigenvalues', 'Location', 'southwest');
+exportgraphics(gcf, 't4_eig_ns10.png', 'Resolution', 300);
+
+% Channel (i,j): output i, input j  ->  C(i,:), B(:,j)
+chan_names = {'H_{11}','H_{12}','H_{13}';
+              'H_{21}','H_{22}','H_{23}'};
+chan_files = {'H11','H12','H13'; 'H21','H22','H23'};
+
+%pole-zero plots for each channel, ns = 8
+for i = 1:2
+    for j = 1:3
+        pz_figure(A8, B8(:,j), C8(i,:), th, ...
+            sprintf('n_s = 8: eigenvalues and zeros of %s', chan_names{i,j}));
+        exportgraphics(gcf, sprintf('t4_pz_ns8_%s.png', chan_files{i,j}), 'Resolution', 300);
+    end
+end
+
+%pole-zero plots for each channel, ns = 10
+for i = 1:2
+    for j = 1:3
+        pz_figure(A10, B10(:,j), C10(i,:), th, ...
+            sprintf('n_s = 10: eigenvalues and zeros of %s', chan_names{i,j}));
+        exportgraphics(gcf, sprintf('t4_pz_ns10_%s.png', chan_files{i,j}), 'Resolution', 300);
+    end
+end
+
+%local functions used above
+function z = siso_zeros(A, B, C)
+% Finite transmission zeros of a SISO system (A,B,C,D=0).
+% Solves the generalized eigenvalue problem
+%   [ A  B ] [x0]       [ I 0 ] [x0]
+%   [-C -D ] [w ]  = z  [ 0 0 ] [w ]
+ns = size(A,1);
+D  = 0;
+Mg = [A, B; -C, -D];
+Eg = blkdiag(eye(ns), 0);       % singular -> some eigenvalues are Inf
+z  = eig(Mg, Eg);
+z  = z(isfinite(z));            % ignore the Inf "zeros"
+end
+
+function pz_figure(A, B, C, th, ttl)
+% Plot eigenvalues (x) and transmission zeros (o) of one SISO channel.
+p = eig(A);
+z = siso_zeros(A, B, C);
+figure;
+plot(cos(th), sin(th), 'k-'); hold on
+plot(real(p), imag(p), 'bx', 'MarkerSize', 10, 'LineWidth', 1.5);
+plot(real(z), imag(z), 'ro', 'MarkerSize', 8,  'LineWidth', 1.5);
+axis square; grid on; xlim([-1.2 1.2]); ylim([-1.2 1.2]);
+xlabel('Real'); ylabel('Imaginary'); title(ttl);
+legend('unit circle', 'eigenvalues', 'zeros', 'Location', 'southwest');
 end
