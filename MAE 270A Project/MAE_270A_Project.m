@@ -448,3 +448,11 @@ disp(array2table(contrib_n, 'RowNames', grp_name, 'VariableNames', chan_lbl))
 isPole = contrib_n > 0.5;   % modal-contribution threshold (clear gap between 0.1 and 0.87)
 disp('Subsystem is a pole of the channel (1) or cancelled (0):')
 disp(array2table(double(isPole), 'RowNames', grp_name, 'VariableNames', chan_lbl))
+
+% Define column labels matching the (i=1:2, j=1:3) loop order
+chan_lbl = {'H11','H12','H13','H21','H22','H23'};
+
+% Exact DC gains H(w=0) = C(I - A)^(-1)B for series vs. parallel check
+H_dc = C8 * ((eye(8) - A8) \ B8);
+disp('DC gains (rows = y1, y2; cols = u1, u2, u3):')
+disp(array2table(H_dc, 'RowNames', {'y1','y2'}, 'VariableNames', {'u1','u2','u3'}))
