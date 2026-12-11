@@ -389,3 +389,62 @@ axis square; grid on; xlim([-1.2 1.2]); ylim([-1.2 1.2]);
 xlabel('Real'); ylabel('Imaginary'); title(ttl);
 legend('unit circle', 'eigenvalues', 'zeros', 'Location', 'southwest');
 end
+
+%%
+% -------------------Task 5-------------------
+% (Place this section ABOVE the local functions at the bottom of the file.)
+
+% ---- 5.1 Discrete-time eigenvalues -> continuous-time equivalents ----
+% lambda_d = exp(lambda_c*ts)  =>  lambda_c = log(lambda_d)/ts
+% log() returns the principal branch, so Im(lambda_c) is the smallest-magnitude
+% imaginary part (valid as long as there is no aliasing).
+lam_c = log(p8)/ts;
+wn    = abs(lam_c);                 % undamped natural frequency (rad/s)
+zeta  = -real(lam_c)./wn;           % damping ratio
+fn    = wn/(2*pi);                  % natural frequency (Hz)
+fd    = abs(imag(lam_c))/(2*pi);    % damped frequency (Hz)
+
+[~, ord] = sort(zeta);              % lightly damped eigenvalues first
+T51 = table(p8(ord), lam_c(ord), fn(ord), fd(ord), zeta(ord), ...
+    'VariableNames', {'lambda_d','lambda_c','fn_Hz','fd_Hz','zeta'});
+disp(T51)
+
+% ---- Label the four conjugate pairs ----
+up = find(imag(lam_c) > 0);         % one member of each conjugate pair (4 expected)
+[~, o] = sort(zeta(up));            % ascending damping
+res = up(o(1:2));                   % two lightly damped pairs -> resonators
+lp  = up(o(3:4));                   % two more damped pairs   -> low-pass filters
+[~, k] = sort(fn(res), 'descend');   res = res(k);   % RES1 = higher frequency
+[~, k] = sort(zeta(lp), 'descend');  lp  = lp(k);    % LP1  = more damped
+grp      = [res; lp];               % indices into p8: RES1, RES2, LP1, LP2
+grp_name = {'RES1','RES2','LP1','LP2'};
+for g = 1:4
+    fprintf('%s: lambda_c = %.3f %+.3fj, fn = %.3f Hz, zeta = %.4f\n', ...
+        grp_name{g}, real(lam_c(grp(g))), imag(lam_c(grp(g))), fn(grp(g)), zeta(grp(g)));
+end
+
+
+% Which subsystems survive (are poles) in each channel? ----
+% Modal contribution of each eigenvalue to each channel (ns = 8 model)
+[V, Dm] = eig(A8);
+W   = inv(V);
+lam = diag(Dm);
+contrib = zeros(4, 6);  c = 0;
+for i = 1:2
+    for j = 1:3
+        c = c + 1;
+        r = (C8(i,:)*V).' .* (W*B8(:,j));     % residue of each mode in channel (i,j)
+        s = abs(r) ./ (1 - abs(lam));         % weight by how long the mode rings
+        for g = 1:4
+            % match group g's eigenvalue to its entry in lam
+            [~, kk] = min(abs(lam - p8(grp(g))));
+            contrib(g,c) = s(kk);
+        end
+    end
+end
+% Normalize each channel so the largest contribution is 1
+contrib_n = contrib ./ max(contrib, [], 1);
+disp(array2table(contrib_n, 'RowNames', grp_name, 'VariableNames', chan_lbl))
+isPole = contrib_n > 0.5;   % modal-contribution threshold (clear gap between 0.1 and 0.87)
+disp('Subsystem is a pole of the channel (1) or cancelled (0):')
+disp(array2table(double(isPole), 'RowNames', grp_name, 'VariableNames', chan_lbl))
