@@ -145,7 +145,6 @@ h(1,3,:) = h13; h(2,3,:) = h23;
 
 %%
 % -------------------Task 3-------------------
-
 %h matrix dimensions
 m = 2;
 q = 3;
@@ -209,6 +208,94 @@ for idx = 1:length(orders)
     models(idx).A  = A_mod;
     models(idx).B  = B_mod;
     models(idx).C  = C_mod;
+end
+disp(table(orders', max_eig', 'VariableNames',{'Orders', 'Max_Eig'}))
+
+% 3.2
+figure_num = 12;
+% Loop orders 7, 8, 10
+for idx = 1:3
+    I_ns = eye(models(idx).ns);
+
+    % Model pulse response
+    h_mod = zeros(m, q, nfft);
+    Ak = I_ns;
+
+    % Obtain h_mod A B C over time
+    for k = 2:nfft
+        h_mod(:, :, k) = models(idx).C * Ak * models(idx).B;
+        Ak = Ak * models(idx).A; % A^k
+    end
+
+    % plot of order 7, 8, 10 (using 1:q)
+    for j = 1:q
+        % plot h1q with model
+        figure(figure_num)
+        subplot(211);
+        plot(t, squeeze(h(1, j, :)), 'b-', t, squeeze(h_mod(1, j, :)), 'r--', 'LineWidth', 1.2);
+        axis([0 3 -2 3]); grid on;
+        ylabel(sprintf('h_{1%d}', j));
+        title(sprintf('Pulse Response Comparison (n_s = %d, Input u_%d)', models(idx).ns, j));
+        legend('Empirical', sprintf('Model (n_s=%d)', models(idx).ns), 'Location', 'northeast');
+        
+       
+        %plot h2q with model
+        subplot(212);
+        plot(t, squeeze(h(2, j, :)), 'b-', t, squeeze(h_mod(2, j, :)), 'r--', 'LineWidth', 1.2);
+        axis([0 3 -2 3]); grid on;
+        ylabel(sprintf('h_{2%d}', j)); xlabel('Time (s)');
+        legend('Empirical', sprintf('Model (n_s=%d)', models(idx).ns), 'Location', 'northeast');
+        figure_num= figure_num+1;
+
+        exportgraphics(gcf, sprintf('h_order%d_u%d.png', models(idx).ns, j), 'Resolution', 300);
+    end
+end
+
+% 3.3
+% Group frequency responses for looping
+H_emp = {H11, H12, H13; H21, H22, H23};
+
+% Frequency grid [0, fnyq]
+f_mod = linspace(0, fnyq, 1000);
+w = 2 * pi * f_mod;
+
+figure_num = 21;
+for idx = 1:3
+    I_ns = eye(models(idx).ns);
+    H_mod = zeros(m, q, length(w));
+    for k = 1:length(w)
+        H_mod(:, :, k) = models(idx).C * ((exp(1j * w(k) * ts) * I_ns - models(idx).A) \ models(idx).B);
+    end
+    
+    %loop over inputs
+    for j = 1:q
+
+        % Magnitude comparison
+        figure(figure_num);
+        loglog(f, abs(H_emp{1, j}), 'b-', f_mod, abs(squeeze(H_mod(1, j, :))), 'c--', ...
+            f, abs(H_emp{2, j}), 'r-', f_mod, abs(squeeze(H_mod(2, j, :))), 'm--', 'LineWidth', 1.2);
+        grid on; axis([0.1 fnyq 1e-3 1e2]);
+        xlabel('Frequency (Hz)'); ylabel('Magnitude');
+        title(sprintf('Frequency Response Magnitude (n_s = %d, Input u_%d)', models(idx).ns, j));
+        legend(sprintf('Emp |H_{1%d}|', j), sprintf('Mod |H_{1%d}|', j), ...
+            sprintf('Emp |H_{2%d}|', j), sprintf('Mod |H_{2%d}|', j), ...
+            'Location', 'southwest');
+        exportgraphics(gcf, sprintf('H_mag_ns%d_u%d.png', models(idx).ns, j), 'Resolution', 300);
+
+        figure_num = figure_num+1;
+        % Phase comparison
+        figure(figure_num);
+        semilogx(f, angle(H_emp{1, j})*180/pi, 'b-', f_mod, angle(squeeze(H_mod(1, j, :)))*180/pi, 'c--', ...
+            f, angle(H_emp{2, j})*180/pi, 'r-', f_mod, angle(squeeze(H_mod(2, j, :)))*180/pi, 'm--', 'LineWidth', 1.2);
+        grid on; axis([0.1 fnyq -200 200]);
+        xlabel('Frequency (Hz)'); ylabel('Phase (degrees)');
+        title(sprintf('Frequency Response Phase (n_s = %d, Input u_%d)', models(idx).ns, j));
+        legend(sprintf('Emp \\angle H_{1%d}', j), sprintf('Mod \\angle H_{1%d}', j), ...
+            sprintf('Emp \\angle H_{2%d}', j), sprintf('Mod \\angle H_{2%d}', j), ...
+            'Location', 'southwest');
+        exportgraphics(gcf, sprintf('H_phase_ns%d_u%d.png', models(idx).ns, j), 'Resolution', 300);
+        figure_num = figure_num + 1;
+    end
 end
 
 %%
